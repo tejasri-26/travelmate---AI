@@ -5,6 +5,39 @@ import { TravelRequest } from "../types/TravelRequest";
 import ResultCard from "./ResultCard";
 import EmergencyCard from "./EmergencyCard";
 import { supabase } from "../lib/supabase";
+import { useUser } from "@clerk/nextjs";
+import RouteComparisonCard from "./RouteComparisonCard";
+import RiskAnalysisCard from "./RiskAnalysisCard";
+import TravelCostChart from "./TravelCostChart";
+import OfflineKitCard from "./OfflineKitCard";
+import WeatherCard from "./WeatherCard";
+import AIInsightCard from "./AIInsightCard";
+import AIChat from "./AIChat";
+import TravelAlerts from "./TravelAlerts";
+import dynamic from "next/dynamic";
+import AIDecisionCard from "./AIDecisionCard";
+import TransportRankingCard from "./TransportRankingCard";
+import EmergencyReplanner from "./EmergencyReplanner";
+import TravelTimeline from "./TravelTimeline";
+import BudgetOptimizer from "./BudgetOptimizer";
+import TravelChecklist from "./TravelChecklist";
+import TransportStatusCard from "./TransportStatusCard";
+import AIDelayPredictor from "./AIDelayPredictor";
+import CarbonFootprintCard from "./CarbonFootprintCard";
+import SmartSOSCard from "./SmartSOSCard";
+import DemoMode from "./DemoMode";
+import DemoDashboard from "./DemoDashboard";
+import AIConfidenceGauge from "./AIConfidenceGauge";
+import TravelAnalyticsDashboard from "./TravelAnalyticsDashboard";
+import DownloadReportButton from "./DownloadReportButton";
+
+
+const LeafletMap = dynamic(
+  () => import("./LeafletMap"),
+  {
+    ssr: false,
+  }
+);
 
 export default function TravelForm() {
   const [source, setSource] = useState("");
@@ -19,10 +52,14 @@ export default function TravelForm() {
   const [travelPlan, setTravelPlan] = useState<any>(null);
   const [showEmergency, setShowEmergency] = useState(false);
   const [listening, setListening] = useState(false);
+  const [routes, setRoutes] = useState<any[]>([]);
+  const { user } = useUser();
+  const [showDashboard, setShowDashboard] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   
   const startVoiceInput = () => {
-  alert("Voice button clicked");
+  
 
   const SpeechRecognition =
     (window as any).SpeechRecognition ||
@@ -108,7 +145,14 @@ const parseVoiceCommand = (text: string) => {
         .replace(/[.,!?]/g, "")
     );
   }
-
+  
+  if (showDashboard) {
+  return (
+    <DemoDashboard
+      onStart={() => setShowDashboard(false)}
+    />
+  );
+}
   // Transport Detection
   if (
   lower.includes("flight") ||
@@ -170,6 +214,7 @@ else {
   }
 
   setError("");
+  setLoading(true);
 
   const request: TravelRequest = {
   source,
@@ -192,7 +237,14 @@ const response = await fetch("/api/travel_plan", {
 const result = await response.json();
 
 setResultMessage(result.message);
+
 setTravelPlan(result.recommendation);
+
+
+console.log("API RESULT:", result);
+console.log("ROUTES:", result.routes);
+
+setRoutes(result.routes);
 
 if (urgency === "Emergency") {
   setShowEmergency(true);
@@ -200,6 +252,7 @@ if (urgency === "Emergency") {
   setShowEmergency(false);
 }
 
+setLoading(false);
 setShowResult(true);
 
 console.log(result);
@@ -213,14 +266,17 @@ const savePlan = async () => {
       .from("TravelPlan")
       .insert([
         {
-          source,
-          destination,
-          cost: Number(budget),
-          route: travelPlan.route,
-          score: travelPlan.score,
-          risk: travelPlan.risk,
-          recommendation: travelPlan.recommendation,
-        },
+  user_id: user?.id,
+  source,
+  destination,
+  cost: Number(budget),
+  route: travelPlan.route,
+  score: travelPlan.score,
+  risk: travelPlan.risk,
+  recommendation: travelPlan.recommendation,
+  transport,
+  urgency,
+}
       ]);
 
     if (error) {
@@ -302,11 +358,32 @@ const savePlan = async () => {
   <option>Emergency</option>
 </select>
       </div>
+      <DemoMode
+  setSource={setSource}
+  setDestination={setDestination}
+  setBudget={setBudget}
+  setTransport={setTransport}
+  setUrgency={setUrgency}
+  handleSubmit={handleSubmit}
+/>
       {error && (
         <p className="text-red-400 mt-4">
           {error}
         </p>
       )}
+      {loading && (
+  <div className="mt-6 bg-slate-900 border border-cyan-500 rounded-xl p-6 text-center animate-pulse">
+
+    <h2 className="text-2xl font-bold text-cyan-400">
+      🤖 AI is Planning Your Journey...
+    </h2>
+
+    <p className="mt-3 text-gray-400">
+      Comparing Train • Bus • Flight • Mixed Routes
+    </p>
+
+  </div>
+)}
       {resultMessage && (
          <p className="text-green-400 mt-4">
           {resultMessage}
@@ -342,21 +419,158 @@ const savePlan = async () => {
 </button>
 </div>
       {showResult && (
-  <ResultCard
-  route={travelPlan.route}
-  score={travelPlan.score}
-  cost={Number(budget)}
-  risk={travelPlan.risk}
-  recommendation={travelPlan.recommendation}
-  onSave={savePlan}
+  <>
+    <ResultCard
+      route={travelPlan.route}
+      score={travelPlan.score}
+      cost={Number(budget)}
+      risk={travelPlan.risk}
+      recommendation={travelPlan.recommendation}
+      bestTransport={travelPlan.bestTransport}
+      onSave={savePlan}
+    />
+    
+    {travelPlan && (
+
+<DownloadReportButton
+
+source={source}
+
+destination={destination}
+
+transport={travelPlan.bestTransport}
+
+cost={Number(budget)}
+
+score={travelPlan.score}
+
+risk={travelPlan.risk}
+
+recommendation={travelPlan.recommendation}
+
 />
+
+)} 
+
+    <AIDecisionCard
+      transport={travelPlan.bestTransport}
+      score={travelPlan.score}
+      risk={travelPlan.risk}
+      cost={Number(budget)}
+      backupRoute={travelPlan.backupRoute}
+    />
+  </>
+)}
+
+{travelPlan?.aiInsight && (
+  <AIInsightCard
+    insight={travelPlan.aiInsight}
+  />
 )}
 
 {showEmergency && (
-  <EmergencyCard
-    backupRoute={travelPlan.backupRoute}
-    advice={travelPlan.emergencyAdvice}
+  <>
+    <EmergencyCard
+      backupRoute={travelPlan.backupRoute}
+      advice={travelPlan.emergencyAdvice}
+    />
+
+    <EmergencyReplanner
+      routes={routes}
+    />
+  </>
+)}
+
+
+{routes.length > 0 && (
+  <>
+    <RouteComparisonCard routes={routes} />
+
+    <TransportRankingCard
+      routes={routes}
+    />
+  </>
+)}
+{travelPlan && (
+  <RiskAnalysisCard
+    budget={Number(budget)}
+    score={travelPlan.score}
   />
+)}
+{routes.length > 0 && (
+  <TravelCostChart routes={routes} />
+)}
+{travelPlan && (
+  <OfflineKitCard />
+)}
+{travelPlan && (
+  <WeatherCard source={source} />
+)}
+{travelPlan && (
+  <TravelChecklist
+    weather="Heavy Rain"
+    transport={travelPlan.bestTransport}
+  />
+)}
+{travelPlan && (
+  <TransportStatusCard
+    transport={travelPlan.bestTransport}
+  />
+)}
+{travelPlan && (
+  <AIDelayPredictor
+    transport={travelPlan.bestTransport}
+    risk={travelPlan.risk}
+    score={travelPlan.score}
+  />
+)}
+{travelPlan && (
+  <AIConfidenceGauge
+    score={travelPlan.score}
+  />
+)}
+{travelPlan && (
+  <CarbonFootprintCard
+    transport={travelPlan.bestTransport}
+  />
+)}
+{travelPlan && (
+  <SmartSOSCard
+    source={source}
+    destination={destination}
+    backupRoute={travelPlan.backupRoute}
+  />
+)}
+{travelPlan && (
+  <LeafletMap
+  source={source}
+  destination={destination}
+  transport={travelPlan.bestTransport}
+  risk={travelPlan.risk}
+  score={travelPlan.score}
+  backupRoute={travelPlan.backupRoute}
+  cost={Number(budget)}
+/>
+)}
+{travelPlan && (
+  <TravelTimeline
+    source={source}
+    destination={destination}
+    transport={travelPlan.bestTransport}
+  />
+)}
+{travelPlan && (
+  <BudgetOptimizer
+    budget={Number(budget)}
+    cost={Number(budget)}
+    transport={travelPlan.bestTransport}
+  />
+)}
+{travelPlan && (
+  <TravelAlerts city={destination} />
+)}
+{travelPlan && (
+  <AIChat />
 )}
     </div>
   );

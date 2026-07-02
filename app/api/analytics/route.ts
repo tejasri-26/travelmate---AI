@@ -19,6 +19,23 @@ export async function GET() {
           )
         : 0;
 
+        const emergencyTrips = data.filter(
+  (plan) => plan.urgency === "Emergency"
+).length;
+
+const transportCount: Record<string, number> = {};
+
+data.forEach((plan) => {
+  if (plan.transport) {
+    transportCount[plan.transport] =
+      (transportCount[plan.transport] || 0) + 1;
+  }
+});
+
+const mostPopularTransport =
+  Object.entries(transportCount)
+    .sort((a, b) => b[1] - a[1])[0]?.[0] || "N/A";
+
     const highRiskTrips = data.filter(
       (plan) => plan.risk === "High"
     ).length;
@@ -32,11 +49,13 @@ export async function GET() {
         : 0;
 
     return NextResponse.json({
-      totalPlans,
-      avgScore,
-      highRiskTrips,
-      avgCost,
-    });
+  totalPlans,
+  avgScore,
+  highRiskTrips,
+  avgCost,
+  emergencyTrips,
+  mostPopularTransport,
+});
   } catch (error) {
     console.error(error);
 

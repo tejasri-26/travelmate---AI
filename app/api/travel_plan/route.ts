@@ -1,83 +1,131 @@
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
-  const body = await request.json();
+const body = await request.json();
 
-  let score = 100;
-  let risk = "Low";
+const routes = [
+{
+transport: "Train",
+cost: 1200,
+time: "12 hrs",
+risk: "Medium",
+score: 82,
+},
+{
+transport: "Bus",
+cost: 900,
+time: "14 hrs",
+risk: "Medium",
+score: 75,
+},
+{
+transport: "Flight",
+cost: 4500,
+time: "2 hrs",
+risk: "Low",
+score: 95,
+},
+{
+transport: "Mixed Route",
+cost: 1800,
+time: "8 hrs",
+risk: "Low",
+score: 88,
+},
+];
 
-  // Budget Analysis
-  if (body.budget < 500) {
-    score -= 30;
-  } else if (body.budget < 1000) {
-    score -= 15;
-  }
+let bestRoute = routes[0];
 
-  // Passenger Analysis
-  if (body.passengers > 4) {
-    score -= 20;
-  } else if (body.passengers > 2) {
-    score -= 10;
-  }
+routes.forEach((route) => {
+if (
+route.cost <= body.budget &&
+route.score > bestRoute.score
+) {
+bestRoute = route;
+}
+});
 
-  // Transport Analysis
-  if (body.transport === "Flight") {
-    score -= 10;
-  }
+let recommendation = "";
 
-  if (body.transport === "Mixed Route") {
-    score -= 5;
-  }
+if (body.transport === "Flight") {
+recommendation =
+"Flight is fastest but more expensive. Keep airport arrival buffer and monitor delays.";
+} else if (body.transport === "Train") {
+recommendation =
+"Train offers best balance between cost and reliability. Consider backup Tatkal options.";
+} else if (body.transport === "Bus") {
+recommendation =
+"Bus is budget friendly but may face traffic delays. Keep extra travel buffer.";
+} else if (body.transport === "Mixed Route") {
+recommendation =
+"Mixed transport reduces travel risk by providing alternative connections.";
+} else {
+recommendation =
+"AI recommends comparing train, bus and flight options before final booking.";
+}
 
-  // Urgency Analysis
-  if (body.urgency === "Urgent") {
-    score -= 10;
-  }
+if (body.urgency === "Emergency") {
+recommendation +=
+" Emergency travel detected. Keep backup tickets and emergency contacts ready.";
+}
 
-  if (body.urgency === "Emergency") {
-    score -= 20;
-  }
+if (body.urgency === "Urgent") {
+recommendation +=
+" Consider faster transport modes to avoid delays.";
+}
 
-  // Risk Calculation
-  if (score >= 80) {
-    risk = "Low";
-  } else if (score >= 60) {
-    risk = "Medium";
-  } else {
-    risk = "High";
-  }
+if (body.budget < 1000) {
+recommendation +=
+" Budget is limited. Bus and train routes are recommended.";
+}
 
-  let recommendation = "";
+if (body.budget > 5000) {
+recommendation +=
+" Budget allows premium travel options including flights.";
+}
 
-  if (risk === "Low") {
-    recommendation =
-      "Travel conditions are favorable. Proceed with the recommended route.";
-  } else if (risk === "Medium") {
-    recommendation =
-      "Keep backup travel options ready and monitor availability.";
-  } else {
-    recommendation =
-      "High-risk journey. Prepare alternative transport and emergency plans.";
-  }
+if (body.passengers > 4) {
+recommendation +=
+" Group travel detected. Booking together early can reduce costs.";
+}
 
-  return NextResponse.json({
-    success: true,
-    message: "Travel request analyzed successfully",
+let aiInsight = `
+For a budget of ₹${body.budget},
+travelling from ${body.source} to ${body.destination},
 
-    recommendation: {
-      route: `${body.source} → ${body.destination}`,
+${bestRoute.transport} is currently the most suitable option.
 
-      score,
+Expected success probability is ${bestRoute.score}%.
 
-      risk,
+Risk level is ${bestRoute.risk}.
 
-      recommendation,
+A backup route is recommended in case of ticket unavailability.
+`;
 
-      backupRoute:
-        `${body.source} → Nearby Hub → ${body.destination}`,
+return NextResponse.json({
+  success: true,
+  message: "Travel request analyzed successfully",
 
-      emergencyAdvice:
-        "Carry ID proof, power bank, emergency cash and backup tickets.",
-    },
-  });
+  routes,
+
+  recommendation: {
+    route: `${body.source} → ${body.destination}`,
+
+    bestTransport: bestRoute.transport,
+
+    score: bestRoute.score,
+
+    risk: bestRoute.risk,
+
+    recommendation,
+
+    aiInsight,
+
+    backupRoute:
+      `${body.source} → Nearby Hub → ${body.destination}`,
+
+    emergencyAdvice:
+      "Carry ID proof, power bank, emergency cash and backup tickets.",
+  },
+});
 }

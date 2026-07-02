@@ -25,8 +25,10 @@ export default function Home() {
         </div>
 
         <div className="mt-12">
-          <TravelForm />
-        </div>
+  <TravelForm />
+</div>
+
+
       </section>
     </main>
   );

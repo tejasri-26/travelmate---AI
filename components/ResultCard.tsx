@@ -1,9 +1,11 @@
+import RiskMeter from "./RiskMeter";
 interface ResultCardProps {
   route: string;
   score: number;
   cost: number;
   risk: string;
   recommendation: string;
+  bestTransport: string;
   onSave: () => void;
 }
 
@@ -13,6 +15,7 @@ export default function ResultCard({
   cost,
   risk,
   recommendation,
+  bestTransport,
   onSave,
 }: ResultCardProps) {
   return (
@@ -27,10 +30,15 @@ export default function ResultCard({
         <p>
           <strong>Route:</strong> {route}
         </p>
-
+       <p>
+  <strong>🏆 Best Transport:</strong>{" "}
+  {bestTransport}
+</p>
         <p>
-          <strong>Success Score:</strong> {score}%
-        </p>
+  <strong>Success Score:</strong> {score}%
+</p>
+
+<RiskMeter score={score} />
 
         <p>
           <strong>Estimated Cost:</strong> ₹{cost}
